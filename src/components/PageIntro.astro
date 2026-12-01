@@ -15,12 +15,12 @@ const { kicker, title, text, cta } = Astro.props;
 ---
 
 <div class="w intro">
-  <p class="kick on" data-reveal>{kicker}</p>
-  <h1 class="bd title" data-reveal-title set:html={rich(title)} />
-  {text && <p class="p on lead" data-reveal>{text}</p>}
+  <p class="kick on" data-enter>{kicker}</p>
+  <h1 class="bd title" data-enter-title set:html={rich(title)} />
+  {text && <p class="p on lead" data-enter style="--d: 0.4s">{text}</p>}
   {
     cta && (
-      <div data-reveal>
+      <div data-enter style="--d: 0.55s">
         <Button href={cta.href}>{cta.label}</Button>
       </div>
     )

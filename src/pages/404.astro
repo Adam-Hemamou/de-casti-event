@@ -14,7 +14,7 @@ const d = pages.erreur404;
 
 <BaseLayout title={d.seo.title} description={d.seo.description} headerClass="hero-404" noindex>
   <div class="w err" slot="hero">
-    <div class="digits" aria-hidden="true" data-reveal>
+    <div class="digits" aria-hidden="true" data-enter>
       <span class="digit bd">4</span>
       <span class="disc">
         <span class="disc-grooves"></span>
@@ -26,11 +26,11 @@ const d = pages.erreur404;
 
     <div class="err-text">
       <h1 class="h1-group" style="--kick-gap: 18px">
-        <span class="kick on" data-reveal>{d.kicker}</span>
-        <span class="bd err-title" data-reveal-title set:html={rich(d.title)} />
+        <span class="kick on" data-enter style="--d: 0.15s">{d.kicker}</span>
+        <span class="bd err-title" data-enter-title set:html={rich(d.title)} />
       </h1>
-      <p class="p on err-lead" data-reveal>{d.text}</p>
-      <!-- Sans data-reveal : les boutons restent visibles d'emblée, même sur un écran peu haut. -->
+      <p class="p on err-lead" data-enter style="--d: 0.4s">{d.text}</p>
+      <!-- Sans data-enter : les boutons restent visibles d'emblée, même sur un écran peu haut. -->
       <div class="err-cta">
         <Button href={d.cta.href}>{d.cta.label}</Button>
         {d.links.map((l) => <Button variant="lien" on href={l.href}>{l.label}</Button>)}
@@ -140,6 +140,11 @@ const d = pages.erreur404;
   }
 
   /* Texte */
+  /* Largeur fixe : rien ne change de taille quand le titre est découpé en lignes. */
+  .err-text,
+  .err-text .h1-group {
+    width: 100%;
+  }
   .err-text {
     display: flex;
     flex-direction: column;

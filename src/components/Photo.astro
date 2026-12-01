@@ -1,35 +1,79 @@
 ---
 // Photo optimisée (astro:assets) dans un cadre qui recadre l'image (object-fit: cover).
-// parallax : la photo se déplace légèrement au défilement (voir scripts/animations.ts).
+// parallax : la photo se déplace légèrement au défilement ('hero' : photo de bannière).
+// unveil : la photo se découvre en entrant à l'écran (voir scripts/animations.ts).
+//
+// Qualité : AVIF (WebP de bonne qualité pour les navigateurs plus anciens), en plusieurs
+// largeurs. La plus grande est toujours la résolution d'origine : jamais d'agrandissement.
+//
+// frames : taille d'affichage du CADRE (largeur, et hauteur s'il peut être plus haut que la
+// photo), du cas le plus étroit au plus large. Comme la photo remplit le cadre (cover), une
+// photo large dans un cadre haut doit être bien plus large que lui : l'attribut « sizes » en
+// tient compte, ainsi que de l'agrandissement de la parallaxe.
 // priority : photo de bannière, chargée immédiatement.
-import { Image } from 'astro:assets';
+import { getImage, Image } from 'astro:assets';
 import type { PhotoT } from '../data';
 import { photo } from '../lib/photos';
 
+interface Frame {
+  /** Condition, ex. « (max-width: 768px) » ; absente sur le dernier cadre. */
+  media?: string;
+  /** Largeur et hauteur du cadre (longueurs CSS : px, vw, vh). */
+  w: string;
+  h?: string;
+}
+
 interface Props {
   photo: PhotoT;
-  sizes: string;
-  widths?: number[];
+  frames: Frame[];
   priority?: boolean;
-  parallax?: boolean;
+  parallax?: boolean | 'hero';
+  unveil?: 'up' | 'left';
   fill?: boolean;
   class?: string;
   style?: string;
 }
 
-const { photo: p, sizes, widths = [480, 800, 1200, 1600, 2000], priority = false, parallax = false, fill = false, class: extra, style } = Astro.props;
+const { photo: p, frames, priority = false, parallax = false, unveil, fill = false, class: extra, style } = Astro.props;
 const img = photo(p.src);
-const usable = widths.filter((w) => w <= img.width);
+
+// Fidélité mesurée sur les photos du site : AVIF 70 dépasse WebP 80 (réglage par défaut) à poids
+// comparable, et vaut un WebP 90 en pesant un tiers de moins.
+const QUALITY = { avif: 70, webp: 86 };
+const WIDTHS = [320, 480, 640, 828, 1080, 1280, 1500, 1750];
+// Une largeur trop proche de l'original ferait double emploi avec lui.
+const widths = [...WIDTHS.filter((w) => w < img.width * 0.92), img.width];
+
+const ratio = (img.width / img.height).toFixed(4);
+const zoom = parallax === true ? 1.06 : 1; // PARALLAX_SCALE dans scripts/animations.ts
+const sizes = frames
+  .map(({ media, w, h }) => {
+    const needed = h ? `max(${w}, ${h} * ${ratio})` : w;
+    return [media, zoom === 1 ? needed : `calc(${needed} * ${zoom})`].filter(Boolean).join(' ');
+  })
+  .join(', ');
+
+const avif = await getImage({ src: img, format: 'avif', quality: QUALITY.avif, widths });
 ---
 
-<div class:list={['media', { 'media--fill': fill }, extra]} data-parallax={parallax ? '' : undefined} style={style}>
-  <Image
-    src={img}
-    alt={p.alt}
-    widths={usable.length ? usable : [img.width]}
-    sizes={sizes}
-    loading={priority ? 'eager' : 'lazy'}
-    fetchpriority={priority ? 'high' : 'auto'}
-    style={p.position ? `object-position: ${p.position}` : undefined}
-  />
+<div
+  class:list={['media', { 'media--fill': fill }, extra]}
+  data-parallax={parallax === 'hero' ? 'hero' : parallax ? '' : undefined}
+  data-unveil={unveil}
+  style={style}
+>
+  <picture>
+    <source type="image/avif" srcset={avif.srcSet.attribute} sizes={sizes} />
+    <Image
+      src={img}
+      alt={p.alt}
+      format="webp"
+      quality={QUALITY.webp}
+      widths={widths}
+      sizes={sizes}
+      loading={priority ? 'eager' : 'lazy'}
+      fetchpriority={priority ? 'high' : 'auto'}
+      style={p.position ? `object-position: ${p.position}` : undefined}
+    />
+  </picture>
 </div>

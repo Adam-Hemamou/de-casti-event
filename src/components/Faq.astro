@@ -10,7 +10,7 @@ const { items } = Astro.props;
 <div class="faq">
   {
     items.map((item) => (
-      <details>
+      <details data-row>
         <summary>
           {item.question}
           <span class="sign" aria-hidden="true">+</span>
@@ -53,13 +53,34 @@ const { items } = Astro.props;
     font-size: 24px;
     color: var(--accent);
     flex: none;
-    transition: transform 0.3s ease;
   }
   details[open] .sign {
     transform: rotate(45deg);
   }
   .answer {
     padding-bottom: 20px;
+  }
+  .sign {
+    transition: transform 0.5s var(--ease-out);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    details[open] .answer {
+      animation: reponse 0.7s var(--ease-out);
+    }
+    @media (hover: hover) {
+      summary:hover .sign {
+        transform: rotate(90deg);
+      }
+      details[open] summary:hover .sign {
+        transform: rotate(45deg);
+      }
+    }
+  }
+  @keyframes reponse {
+    from {
+      opacity: 0;
+      translate: 0 -10px;
+    }
   }
   @media (prefers-reduced-motion: reduce) {
     .sign {

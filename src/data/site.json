@@ -43,6 +43,7 @@
   "menuLabel": "Menu",
   "menuCloseLabel": "Fermer le menu",
   "headerCta": { "label": "Nous contacter", "href": "/contact#formulaire" },
+  "backToTop": "Revenir en haut de la page",
   "mobileCta": { "label": "Demander un devis" },
   "footer": {
     "navLabel": "Navigation du pied de page",

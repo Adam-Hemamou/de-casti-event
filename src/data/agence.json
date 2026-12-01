@@ -63,12 +63,11 @@
   "realisations": {
     "kicker": "Nos réalisations",
     "title": "Revivez nos plus beaux moments.",
-    "link": { "label": "Voir Eva aux platines en images", "href": "/dj#galerie" },
     "rowHeight": 220,
     "photos": [
       { "src": "hero-agence.jpg", "alt": "Réception en bord de mer", "cols": 2 },
-      { "src": "club-foule.jpg", "alt": "Soirée en club", "rows": 2 },
-      { "src": "guinguette.jpg", "alt": "Soirée en guinguette" },
+      { "src": "guinguette.jpg", "alt": "Soirée en guinguette", "rows": 2 },
+      { "src": "club-foule.jpg", "alt": "Soirée en club" },
       { "src": "evenement-marque.jpg", "alt": "Événement de marque" },
       { "src": "stade-societe-generale.jpg", "alt": "Animation au stade" },
       { "src": "hero-accueil.jpg", "alt": "Soirée en club, bras levés" }

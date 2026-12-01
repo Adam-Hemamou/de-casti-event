@@ -67,6 +67,7 @@ const Site = S({
   menuCloseLabel: text,
   headerCta: Link,
   // Bouton flottant « Demander un devis » (mobile) : la destination dépend de la page.
+  backToTop: text,
   mobileCta: S({ label: text }),
   footer: S({
     navLabel: text,
@@ -102,7 +103,7 @@ export const Gallery = S({
   kicker: text,
   title: text,
   text: z.string().optional(),
-  link: Link,
+  link: Link.optional(),
   rowHeight: z.number().positive(),
   photos: z.array(GalleryPhoto),
 });

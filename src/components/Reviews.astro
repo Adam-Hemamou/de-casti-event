@@ -24,12 +24,12 @@ const { kicker, title, items, link, size = 'normale', background = 'light-2', id
     <SectionHeading kicker={kicker} title={title} />
     <div class="grid">
       {
-        items.map((r) => (
-          <figure class="review" data-reveal>
-            <blockquote class:list={['bd it quote', `quote--${size}`]}>« {r.text} »</blockquote>
-            <figcaption>
+        items.map((r, i) => (
+          <figure class="review" data-drift={[6, 18, 30][i % 3]}>
+            <blockquote class:list={['bd it quote', `quote--${size}`]} data-reveal>« {r.text} »</blockquote>
+            <figcaption data-reveal>
               {r.author}
-              <span class="stars" role="img" aria-label={avis.starsLabel.replace('{n}', String(r.stars))}>
+              <span class="stars" data-wipe role="img" aria-label={avis.starsLabel.replace('{n}', String(r.stars))}>
                 {'★'.repeat(r.stars)}
               </span>
             </figcaption>

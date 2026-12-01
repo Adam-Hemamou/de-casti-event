@@ -31,7 +31,7 @@ const config = {
     <div class="halo" aria-hidden="true"></div>
     <div class="vinyl" data-disc>
       <div class="label">
-        <Photo photo={photo} sizes="(max-width: 520px) 56vw, 282px" widths={[320, 600]} priority class="label-photo" />
+        <Photo photo={photo} frames={[{ media: '(max-width: 520px)', w: '56vw' }, { w: '282px' }]} priority class="label-photo" />
         <span class="hole" aria-hidden="true"></span>
       </div>
     </div>

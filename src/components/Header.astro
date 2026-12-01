@@ -159,6 +159,48 @@ const isCurrent = (href: string) => (href === '/' ? path === '/' || path === '/i
     display: none;
   }
 
+  /* Survol de la navigation : un filet doré se trace sous le lien. */
+  @media (min-width: 961px) and (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .nav a:not(.pill) {
+      position: relative;
+    }
+    .nav a:not(.pill)::after {
+      content: '';
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 8px;
+      height: 1px;
+      background: currentColor;
+      transform: scaleX(0);
+      transform-origin: right;
+      transition: transform 0.5s var(--ease-out);
+    }
+    .nav a:not(.pill, .cur):hover::after {
+      transform: scaleX(1);
+      transform-origin: left;
+    }
+  }
+
+  /* Menu mobile : les liens arrivent l'un après l'autre. */
+  @media (max-width: 960px) and (prefers-reduced-motion: no-preference) {
+    :global(.js.menu-open) .nav a {
+      animation: fx-monte 0.8s var(--ease-out) backwards;
+    }
+    .nav a:nth-child(2) {
+      animation-delay: 0.07s !important;
+    }
+    .nav a:nth-child(3) {
+      animation-delay: 0.14s !important;
+    }
+    .nav a:nth-child(4) {
+      animation-delay: 0.21s !important;
+    }
+    .nav a:nth-child(5) {
+      animation-delay: 0.28s !important;
+    }
+  }
+
   /* Mobile et tablette portrait : menu burger (seulement si JavaScript est actif). */
   @media (max-width: 960px) {
     .nav {

@@ -1,0 +1,311 @@
+---
+// Bouton « retour en haut », présent sur toutes les pages (BaseLayout).
+// Dessin : petit disque noir aux sillons discrets ; l'anneau doré se trace avec la lecture de la page.
+// - apparaît après un début de défilement (seuil réduit sur les pages courtes) ;
+// - en bas à droite sur ordinateur ; en bas à gauche jusqu'à 960 px, où la droite est occupée
+//   par le bouton flottant « Demander un devis » ;
+// - s'efface quand un lien, un bouton ou un champ passe dessous, et quand le menu mobile ou un
+//   pop-up est ouvert ; en bas de page, il se pose au-dessus de la ligne des mentions ;
+// - caché, il n'est pas atteignable au clavier (visibility: hidden) ; sans JavaScript, il n'est
+//   pas affiché ;
+// - le défilement passe par Lenis (événement « decasti:top », voir scripts/animations.ts).
+import { site } from '../data';
+
+const arrow = 'M5 17V1.5M1 5.5l4-4 4 4';
+---
+
+<div class="top" data-top>
+  <button class="top-btn" type="button" aria-label={site.backToTop}>
+    <span class="sheen" aria-hidden="true"></span>
+    <svg class="ring" viewBox="0 0 48 48" aria-hidden="true" focusable="false">
+      <circle class="track" cx="24" cy="24" r="23"></circle>
+      <circle class="progress" cx="24" cy="24" r="23" pathLength="1"></circle>
+    </svg>
+    <span class="arrows" aria-hidden="true">
+      <svg viewBox="0 0 10 18" focusable="false"><path d={arrow}></path></svg>
+      <svg viewBox="0 0 10 18" focusable="false"><path d={arrow}></path></svg>
+    </span>
+  </button>
+</div>
+
+<script>
+  /** Éléments que le bouton ne doit pas recouvrir (les questions de la FAQ, pleine largeur, restent cliquables). */
+  const TARGETS =
+    ':is(main, .site-header) :is(a, button, input:not([type="hidden"]), select, textarea), .footer a';
+  /** Marge gardée autour du bouton, en px. */
+  const GAP = 8;
+
+  let controller: AbortController | null = null;
+
+  function setup() {
+    const root = document.querySelector<HTMLElement>('[data-top]');
+    const button = root?.querySelector<HTMLButtonElement>('button');
+    if (controller || !root || !button) return;
+    controller = new AbortController();
+    const { signal } = controller;
+
+    const lastLine = document.querySelector<HTMLElement>('[data-footer-end]');
+    const covered = new Set<Element>();
+    let observer: IntersectionObserver | null = null;
+    let locked = !!document.querySelector('dialog[open]');
+    let lift = 0;
+    let frame = 0;
+
+    const update = () => {
+      frame = 0;
+      const y = window.scrollY;
+      const max = document.documentElement.scrollHeight - window.innerHeight;
+      root.style.setProperty('--lu', String(max > 0 ? Math.min(1, Math.max(0, y / max)) : 0));
+
+      // Bas de page : le bouton reste au-dessus de la dernière ligne du pied de page.
+      const margin = window.innerHeight - root.offsetTop - root.offsetHeight;
+      lift = lastLine ? Math.max(0, Math.round(window.innerHeight - lastLine.getBoundingClientRect().top + 6 - margin)) : 0;
+      root.style.setProperty('--remonte', `${lift}px`);
+
+      const scrolled = max > 60 && y > Math.min(320, max * 0.5);
+      // Une fois remonté, il est dans un espace sans lien (autour du grand nom).
+      const hidden = locked || (covered.size > 0 && lift === 0 && !button.matches(':focus-visible'));
+      root.classList.toggle('is-visible', scrolled && !hidden);
+    };
+    const schedule = () => {
+      if (!frame) frame = requestAnimationFrame(update);
+    };
+
+    // Surveille uniquement la zone du bouton, sans calcul pendant le défilement.
+    const watch = () => {
+      observer?.disconnect();
+      covered.clear();
+      const { offsetTop: top, offsetLeft: left, offsetWidth: w, offsetHeight: h } = root;
+      const sides = [top, document.documentElement.clientWidth - left - w, window.innerHeight - top - h, left];
+      observer = new IntersectionObserver(
+        (entries) => {
+          for (const { target, isIntersecting } of entries) {
+            if (isIntersecting) covered.add(target);
+            else covered.delete(target);
+          }
+          schedule();
+        },
+        { rootMargin: sides.map((side) => `${-Math.max(0, Math.floor(side - GAP))}px`).join(' ') },
+      );
+      document.querySelectorAll(TARGETS).forEach((el) => {
+        if (!el.closest('dialog, #site-menu')) observer!.observe(el);
+      });
+    };
+
+    button.addEventListener(
+      'click',
+      (e) => {
+        document.dispatchEvent(new CustomEvent('decasti:top'));
+        // Au clavier (detail = 0), le focus suit en haut de page : le bouton va disparaître.
+        if (e.detail === 0) document.querySelector<HTMLElement>('.site-header .logo')?.focus({ preventScroll: true });
+      },
+      { signal },
+    );
+    const setLocked = (value: boolean) => () => {
+      locked = value;
+      schedule();
+    };
+    document.addEventListener('decasti:lock', setLocked(true), { signal });
+    document.addEventListener('decasti:unlock', setLocked(false), { signal });
+    window.addEventListener('scroll', schedule, { passive: true, signal });
+    window.addEventListener(
+      'resize',
+      () => {
+        watch();
+        schedule();
+      },
+      { signal },
+    );
+    signal.addEventListener('abort', () => {
+      observer?.disconnect();
+      cancelAnimationFrame(frame);
+    });
+
+    watch();
+    update();
+  }
+
+  // Comme scripts/animations.ts : dès que possible sur la première page, puis à chaque navigation.
+  setup();
+  document.addEventListener('astro:page-load', setup);
+  document.addEventListener('astro:before-swap', () => {
+    controller?.abort();
+    controller = null;
+  });
+</script>
+
+<style>
+  .top {
+    display: none;
+  }
+  :global(.js) .top {
+    display: block;
+    position: fixed;
+    right: calc(24px + env(safe-area-inset-right, 0px));
+    bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+    z-index: 14;
+    width: 58px;
+    height: 58px;
+    transform: translateY(calc(var(--remonte, 0px) * -1));
+    pointer-events: none;
+  }
+
+  /* Disque : fond noir, sillons très discrets */
+  .top-btn {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 100%;
+    height: 100%;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    color: var(--highlight);
+    background:
+      repeating-radial-gradient(circle at center, rgba(var(--highlight-rgb), 0.08) 0 1px, transparent 1px 4px),
+      var(--wine-deep);
+    box-shadow:
+      0 10px 28px rgba(var(--shadow-rgb), 0.36),
+      0 0 16px rgba(var(--highlight-rgb), 0.16);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    /* Masqué par défaut */
+    visibility: hidden;
+    opacity: 0;
+    translate: 0 16px;
+    scale: 0.86;
+    transition:
+      opacity 0.35s ease,
+      translate 0.55s var(--ease-out),
+      scale 0.55s var(--ease-out),
+      box-shadow 0.5s ease,
+      visibility 0s linear 0.55s;
+  }
+  .is-visible .top-btn {
+    visibility: visible;
+    opacity: 1;
+    translate: 0 0;
+    scale: 1;
+    pointer-events: auto;
+    transition:
+      opacity 0.45s ease,
+      translate 0.7s var(--ease-out),
+      scale 0.7s var(--ease-out),
+      box-shadow 0.5s ease;
+  }
+  /* Contour lisible sur les sections claires comme sur les sections sombres */
+  .top-btn:focus-visible {
+    outline: 2px solid var(--highlight);
+    outline-offset: 3px;
+    box-shadow: 0 0 0 7px var(--wine-deep);
+  }
+
+  /* Anneau : filet fin, et trait doré qui avance avec la lecture */
+  .ring {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1;
+    transform: rotate(-90deg);
+  }
+  .track {
+    stroke-opacity: 0.5;
+  }
+  .progress {
+    stroke-width: 2.2;
+    stroke-linecap: round;
+    stroke-dasharray: 1;
+    stroke-dashoffset: calc(1 - var(--lu, 0));
+  }
+
+  /* Flèche : même dessin que celles des carrousels, trait plus épais */
+  .arrows {
+    position: relative;
+    width: 13px;
+    height: 23px;
+    overflow: hidden;
+  }
+  .arrows svg {
+    display: block;
+    width: 13px;
+    height: 23px;
+    margin-bottom: 8px;
+    fill: none;
+    stroke: var(--highlight-hover);
+    stroke-width: 1.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  /* Reflet doré qui fait le tour du disque */
+  .sheen {
+    position: absolute;
+    inset: 1px;
+    border-radius: 50%;
+    background: conic-gradient(
+      from -40deg,
+      transparent 0deg,
+      rgba(var(--highlight-rgb), 0.34) 40deg,
+      transparent 80deg,
+      transparent 180deg,
+      rgba(var(--highlight-rgb), 0.2) 220deg,
+      transparent 260deg
+    );
+    opacity: 0;
+  }
+
+  @media (hover: hover) {
+    .top-btn:hover {
+      box-shadow:
+        0 10px 28px rgba(var(--shadow-rgb), 0.32),
+        0 0 26px rgba(var(--highlight-rgb), 0.38);
+    }
+    .top-btn:hover .sheen {
+      opacity: 1;
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .sheen {
+      transition:
+        opacity 0.5s ease,
+        rotate 1.4s var(--ease-out);
+    }
+    .arrows svg {
+      transition: translate 0.6s var(--ease-out);
+    }
+    .top-btn:active {
+      scale: 0.94;
+    }
+    @media (hover: hover) {
+      .top-btn:hover .sheen {
+        rotate: 180deg;
+      }
+      /* La flèche sort par le haut, une autre la remplace par le bas. */
+      .top-btn:hover .arrows svg {
+        translate: 0 -31px;
+      }
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .top-btn,
+    .is-visible .top-btn {
+      translate: none;
+      scale: none;
+      transition: none;
+    }
+  }
+
+  @media (max-width: 960px) {
+    :global(.js) .top {
+      right: auto;
+      left: calc(16px + env(safe-area-inset-left, 0px));
+      bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+      width: 52px;
+      height: 52px;
+    }
+  }
+</style>

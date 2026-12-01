@@ -12,9 +12,9 @@ const { variant = 'page', items } = Astro.props;
 
 {
   variant === 'page' ? (
-    <ol class="steps-page">
+    <ol class="steps-page" data-steps>
       {items.map((s, i) => (
-        <li class="step" data-reveal>
+        <li class="step" data-reveal="fil">
           <p class="num">{i + 1}</p>
           {s.title && <h3 class="bd">{s.title}</h3>}
           <p class="p">{s.text}</p>

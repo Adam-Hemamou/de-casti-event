@@ -1,0 +1,187 @@
+/* Mouvement : entrées de bannière, survols et styles d'appui de scripts/animations.ts.
+
+   - Les entrées utilisent les propriétés translate / scale / rotate ; la parallaxe (GSAP) et la
+     platine utilisent transform : les deux se cumulent sans se gêner.
+   - Les entrées de bannière sont en CSS seul (fill « backwards ») : elles démarrent au premier
+     affichage, sans clignotement, et se terminent toujours, même sans JavaScript.
+   - Tout est désactivé avec « réduire les animations ». */
+
+:root {
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-enter] {
+    animation: fx-monte 1.1s var(--d, 0s) var(--ease-out) backwards;
+  }
+
+  /* Grands titres : en attente de leur découpage. Si le script ne se charge pas, ils
+     s'affichent d'eux-mêmes (et sans JavaScript, ils ne sont jamais masqués). */
+  html.js :is([data-enter-title], [data-enter-chars]):not(.is-ready) {
+    opacity: 0;
+    animation: fx-secours 0.6s 2.5s ease forwards;
+  }
+
+  /* Agrandissement de départ des photos en parallaxe (PARALLAX_SCALE dans animations.ts) :
+     évite un saut quand le script démarre. */
+  html.js [data-parallax=''] img {
+    transform: scale(1.06);
+  }
+}
+
+@keyframes fx-monte {
+  from {
+    opacity: 0;
+    translate: 0 24px;
+  }
+}
+@keyframes fx-secours {
+  to {
+    opacity: 1;
+  }
+}
+@keyframes fx-zoom {
+  from {
+    scale: 1.14;
+  }
+}
+@keyframes fx-fondu {
+  from {
+    opacity: 0;
+  }
+}
+/* Cadre central qui s'ouvre */
+@keyframes fx-cadre {
+  from {
+    clip-path: inset(20% 24%);
+  }
+  to {
+    clip-path: inset(0% 0%);
+  }
+}
+/* Écriture de gauche à droite (marges négatives : les italiques dépassent de leur boîte) */
+@keyframes fx-encre {
+  from {
+    clip-path: inset(-30% 100% -40% -5%);
+  }
+  to {
+    clip-path: inset(-30% -5% -40% -5%);
+  }
+}
+
+/* Masques de SplitText. Le découpage par défaut (overflow: clip) couperait les jambages et les
+   italiques de la Bodoni : on masque plus large que la ligne, sans toucher à la mise en page. */
+.fx-ligne-mask,
+.fx-mot-mask {
+  overflow: visible !important;
+  clip-path: inset(-0.16em -0.3em -0.26em);
+}
+.fx-mot-mask {
+  clip-path: inset(-0.3em -0.14em);
+}
+
+/* Filet qui se trace : remplace la bordure, au même endroit, le temps de l'animation. */
+.fx-filet {
+  position: relative;
+  border-top-color: transparent !important;
+}
+.fx-filet::after {
+  content: '';
+  position: absolute;
+  top: -1px;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: var(--fx-couleur);
+  transform: scaleX(var(--fx-trait, 1));
+  transform-origin: left;
+  pointer-events: none;
+}
+.fx-filet--v {
+  border-left-color: transparent !important;
+}
+.fx-filet--v::after {
+  top: 0;
+  bottom: 0;
+  left: -1px;
+  right: auto;
+  width: 1px;
+  height: auto;
+  transform: scaleY(var(--fx-trait, 1));
+  transform-origin: top;
+}
+
+/* ---------- Boutons et liens ---------- */
+
+/* Reflet qui balaie le bouton au survol, comme la lumière sur un disque. */
+.pill {
+  position: relative;
+  overflow: hidden;
+}
+.pill::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, 0.42) 50%, transparent 65%);
+  transform: translateX(-101%);
+  pointer-events: none;
+}
+.pill:is(.ghost, .wine)::after {
+  background: linear-gradient(105deg, transparent 35%, rgba(var(--highlight-rgb), 0.3) 50%, transparent 65%);
+}
+.ul {
+  position: relative;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .pill {
+    transition:
+      background-color 0.3s ease,
+      scale 0.25s var(--ease-out);
+  }
+  /* Retour à l'appui, au doigt comme à la souris */
+  .pill:active:not(:disabled) {
+    scale: 0.97;
+  }
+
+  @media (hover: hover) {
+    .pill:hover:not(:disabled)::after {
+      transform: translateX(101%);
+      transition: transform 0.9s var(--ease-out);
+    }
+
+    /* Lien souligné : le trait s'efface vers la droite puis se redessine. */
+    .ul:hover {
+      border-bottom-color: transparent;
+    }
+    .ul:hover::after {
+      content: '';
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: -1px;
+      height: 1px;
+      background: currentColor;
+      animation: fx-souligne 0.8s var(--ease-in-out) both;
+    }
+  }
+}
+@keyframes fx-souligne {
+  0% {
+    transform: scaleX(1);
+    transform-origin: right;
+  }
+  50% {
+    transform: scaleX(0);
+    transform-origin: right;
+  }
+  50.1% {
+    transform: scaleX(0);
+    transform-origin: left;
+  }
+  100% {
+    transform: scaleX(1);
+    transform-origin: left;
+  }
+}

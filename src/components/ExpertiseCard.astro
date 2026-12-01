@@ -24,8 +24,11 @@ const { title, text, note, photo, link, popup, size = 'grande', reveal = true } 
   <Photo
     photo={photo}
     class="card-photo"
-    sizes={size === 'grande' ? '(max-width: 719px) 100vw, (max-width: 1023px) 50vw, 380px' : '(max-width: 600px) 100vw, (max-width: 1100px) 50vw, 250px'}
-    widths={[400, 700]}
+    frames={[
+      { media: '(max-width: 719px)', w: '100vw', h: '230px' },
+      { media: '(max-width: 1023px)', w: '50vw', h: '230px' },
+      { w: '392px', h: '230px' },
+    ]}
   />
   <div class="body">
     <h3 class="bd it">{title}</h3>
@@ -136,6 +139,24 @@ const { title, text, note, photo, link, popup, size = 'grande', reveal = true } 
   .cta:focus-visible {
     outline: 1px solid var(--highlight);
     outline-offset: 3px;
+  }
+  /* Survol de la carte : la photo s'approche, le filet doré s'allume. */
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .card {
+      transition: box-shadow 0.6s ease;
+    }
+    .card :global(.card-photo img) {
+      transition: transform 1.2s var(--ease-out);
+    }
+    .card:hover {
+      box-shadow: 0 0 0 1px rgba(var(--highlight-rgb), 0.7);
+    }
+    .card:hover :global(.card-photo img) {
+      transform: scale(1.06);
+    }
+    .card:hover .cta svg {
+      transform: translateX(4px);
+    }
   }
   @media (max-width: 1180px) {
     .cta {

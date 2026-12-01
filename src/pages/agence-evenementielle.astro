@@ -27,19 +27,23 @@ const schema = serviceNodes('agence', new URL('/agence-evenementielle', site.url
   mobileCta="/contact?prestation=organisation#formulaire"
 >
   <div class="hero" slot="hero">
-    <div class="hero-text">
+    <div class="hero-text" data-hero-exit>
       <h1 class="h1-group">
-        <span class="kick on" data-reveal>{d.hero.kicker}</span>
-        <span class="bd hero-title" data-reveal-title set:html={rich(d.hero.title)} />
+        <span class="kick on" data-enter>{d.hero.kicker}</span>
+        <span class="bd hero-title" data-enter-title set:html={rich(d.hero.title)} />
       </h1>
-      <p class="p on hero-lead" data-reveal>{d.hero.text}</p>
-      <div class="hero-cta" data-reveal>
+      <p class="p on hero-lead" data-enter style="--d: 0.5s">{d.hero.text}</p>
+      <div class="hero-cta" data-enter style="--d: 0.65s">
         <Button href={d.hero.cta.href}>{d.hero.cta.label}</Button>
         {d.hero.ctaSecondary && <Button variant="lien" on href={d.hero.ctaSecondary.href}>{d.hero.ctaSecondary.label}</Button>}
       </div>
     </div>
     <div class="hero-photo">
-      <Photo photo={d.hero.photo} fill parallax priority sizes="(max-width: 1000px) 100vw, 50vw" />
+      <Photo photo={d.hero.photo} fill parallax="hero" priority frames={[
+          { media: '(max-width: 768px)', w: '100vw', h: '360px' },
+          { media: '(max-width: 1000px)', w: '100vw', h: '560px' },
+          { w: '50vw', h: '700px' },
+        ]} />
     </div>
   </div>
 
@@ -109,6 +113,16 @@ const schema = serviceNodes('agence', new URL('/agence-evenementielle', site.url
     flex: 1 1 440px;
     min-height: 560px;
     position: relative;
+  }
+
+  /* Entrée : un cadre s'ouvre sur la photo, qui recule doucement. */
+  @media (prefers-reduced-motion: no-preference) {
+    .hero-photo {
+      animation: fx-cadre 1.6s 0.1s var(--ease-in-out) backwards;
+    }
+    .hero-photo :global(img) {
+      animation: fx-zoom 2.4s 0.1s var(--ease-out) backwards;
+    }
   }
 
   .approche {

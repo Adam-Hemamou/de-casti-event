@@ -41,11 +41,11 @@ const socials = d.social.networks.map((k) => site.social[k]).filter((s) => hasHr
     <div class:list={['w hero', { 'hero--sans-social': socials.length === 0 }]}>
       <div class="hero-text">
         <h1 class="h1-group" style="--kick-gap: 26px">
-          <span class="kick on" data-reveal>{d.hero.kicker}</span>
-          <span class="bd hero-title" data-reveal-title set:html={rich(d.hero.title)} />
+          <span class="kick on" data-enter>{d.hero.kicker}</span>
+          <span class="bd hero-title" data-enter-title set:html={rich(d.hero.title)} />
         </h1>
-        <p class="p on hero-lead" data-reveal>{d.hero.text}</p>
-        <dl class="coords" data-reveal>
+        <p class="p on hero-lead" data-enter style="--d: 0.5s">{d.hero.text}</p>
+        <dl class="coords" data-enter style="--d: 0.65s">
           {
             coords.map((item) => (
               <div>
@@ -69,8 +69,8 @@ const socials = d.social.networks.map((k) => site.social[k]).filter((s) => hasHr
   </Fragment>
 
   <!-- Bandeau vidéo -->
-  <section class="video">
-    <Photo photo={d.video.photo} fill parallax sizes="100vw" />
+  <section class="video" data-open>
+    <Photo photo={d.video.photo} fill parallax frames={[{ media: '(max-width: 768px)', w: '100vw', h: '460px' }, { w: '100vw', h: '520px' }]} />
     <div class="video-veil" aria-hidden="true"></div>
     <div class="w video-inner">
       <div class="video-text">
@@ -140,6 +140,21 @@ const socials = d.social.networks.map((k) => site.social[k]).filter((s) => hasHr
   .hero-lead {
     max-width: 40ch;
     font-size: 17px;
+  }
+  /* Entrée : le formulaire se déplie comme un carton d'invitation. Masque seul, sans
+     déplacement : l'ancre #formulaire reste exacte. */
+  @media (prefers-reduced-motion: no-preference) {
+    .hero :global(.form) {
+      animation: carton 1.4s 0.2s var(--ease-in-out) backwards;
+    }
+  }
+  @keyframes carton {
+    from {
+      clip-path: inset(0px 0px 100% 0px);
+    }
+    to {
+      clip-path: inset(-130px -130px -130px -130px);
+    }
   }
   .coords {
     margin: 16px 0 0;

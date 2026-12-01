@@ -6,12 +6,14 @@ import '@fontsource/instrument-sans/latin-500.css';
 import '@fontsource/instrument-sans/latin-600.css';
 import '../styles/palettes.css';
 import '../styles/global.css';
+import '../styles/motion.css';
 
 import { ClientRouter } from 'astro:transitions';
 import { getImage } from 'astro:assets';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import MobileCta from '../components/MobileCta.astro';
+import BackToTop from '../components/BackToTop.astro';
 import { THEME } from '../config/theme';
 import { site, type PageKey } from '../data';
 import { photo } from '../lib/photos';
@@ -156,6 +158,7 @@ if (!noindex) {
       <Footer variant={footer} />
     </div>
     {mobileCta && <MobileCta href={mobileCta} />}
+    <BackToTop />
     <script>
       import '../scripts/animations';
       import '../scripts/popups';

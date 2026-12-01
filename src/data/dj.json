@@ -74,7 +74,7 @@
     "rowHeight": 230,
     "photos": [
       { "src": "club-noir-blanc.jpg", "alt": "Soirée en club, photo noir et blanc", "rows": 2 },
-      { "src": "dj-coucher-soleil.jpg", "alt": "DJ set au coucher du soleil face à la Garonne", "cols": 2, "position": "center 30%" },
+      { "src": "dj-coucher-soleil.jpg", "alt": "DJ set au coucher du soleil face à la Garonne", "rows": 2, "position": "center 30%" },
       { "src": "cave-voutee.jpg", "alt": "DJ set dans une cave voûtée", "rows": 2 },
       { "src": "soiree-privee-coeur.jpg", "alt": "Eva fait un cœur avec ses mains derrière les platines", "position": "center 30%" },
       { "src": "rooftop-terrasse.jpg", "alt": "DJ set en terrasse avec vue sur la ville", "position": "center 25%" }

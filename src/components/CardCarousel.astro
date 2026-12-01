@@ -24,6 +24,8 @@ interface Props {
 }
 
 const { cards, label, size = 'grande' } = Astro.props;
+// Valeurs de départ (3 cartes visibles sur ordinateur) ; le script affiche ensuite les cartes réellement visibles.
+const pad = (n: number) => String(n).padStart(2, '0');
 const trackId = `carrousel-${cards[0]?.popup ?? 'cartes'}`;
 const arrow = (d: string) =>
   `<svg width="18" height="10" viewBox="0 0 18 10" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="${d}"/></svg>`;
@@ -35,7 +37,7 @@ const arrow = (d: string) =>
       {
         cards.map((c, i) => (
           <div class="slide" role="group" aria-roledescription="carte" aria-label={`${i + 1} sur ${cards.length}`}>
-            <div class="slide-inner" data-reveal>
+            <div class="slide-inner" data-reveal="side">
               <ExpertiseCard {...c} size={size} reveal={false} />
             </div>
           </div>
@@ -47,7 +49,7 @@ const arrow = (d: string) =>
   <div class="controls" data-carousel-controls>
     <div class="progress" aria-hidden="true"><span class="bar" data-carousel-bar></span></div>
     <p class="bd it count" aria-hidden="true">
-      <span class="now" data-carousel-now>01</span><span class="sep">/</span><span data-carousel-total>01</span>
+      <span class="now" data-carousel-now>{[...pad(Math.min(3, cards.length))].map((n) => <span class="digit"><span>{n}</span></span>)}</span><span class="sep">/</span><span>{pad(cards.length)}</span>
     </p>
     <div class="arrows">
       <button type="button" class="arrow" data-carousel-prev aria-controls={trackId} aria-label="Carte précédente" set:html={arrow('M17 5H1.5M5.5 1l-4 4 4 4')} />
@@ -129,8 +131,12 @@ const arrow = (d: string) =>
     transform-origin: left center;
     transform: scaleX(0);
   }
+  /* Compteur : dernière carte visible / nombre de cartes. Seul le chiffre qui change défile,
+     derrière un masque un peu plus large que lui (italiques de la Bodoni). */
   .count {
     margin: 0;
+    display: flex;
+    align-items: baseline;
     font-size: 19px;
     letter-spacing: 0.04em;
     color: var(--muted-on-dark);
@@ -138,7 +144,24 @@ const arrow = (d: string) =>
     white-space: nowrap;
   }
   .now {
+    display: inline-flex;
+    font-size: 32px;
+    line-height: 1;
     color: var(--highlight);
+  }
+  .digit {
+    position: relative;
+    display: inline-block;
+    min-width: 0.56em;
+    text-align: center;
+    clip-path: inset(-0.06em -0.12em);
+  }
+  .digit :global(span) {
+    display: block;
+  }
+  .digit :global(.is-out) {
+    position: absolute;
+    inset: 0;
   }
   .sep {
     margin: 0 8px;
@@ -217,6 +240,9 @@ const arrow = (d: string) =>
     }
     .count {
       font-size: 17px;
+    }
+    .now {
+      font-size: 28px;
     }
   }
 

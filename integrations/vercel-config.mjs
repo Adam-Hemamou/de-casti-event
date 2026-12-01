@@ -5,7 +5,8 @@
 // /api/contact) mais ni les en-têtes de sécurité ni la règle cleanUrls de vercel.json, et la
 // documentation Vercel ne garantit pas que vercel.json soit fusionné dans ce mode.
 // Cette intégration les recopie donc dans config.json, à partir de vercel.json (seule source) :
-// - en-têtes (headers) : ajoutés en tête des routes, appliqués à toutes les réponses ;
+// - en-têtes (headers) : ajoutés en tête des routes, appliqués à toutes les réponses (ou à
+//   celles qui remplissent la condition has/missing de la règle, ex. un hôte précis) ;
 // - cleanUrls : redirections 308 de /page.html et /page/index.html vers /page, avec les
 //   mêmes motifs que l'outil officiel de Vercel (@vercel/routing-utils, getTransformedRoutes).
 // - routes /_image et /_server-islands/ retirées : seule /api/contact reste dynamique.
@@ -14,9 +15,14 @@ import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 
 const escape = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-/** Motif vercel.json (« /(.*) », « /_astro/(.*) », chemin exact) → expression de routes Vercel. */
+/**
+ * Motif vercel.json (« /(.*) », « /_astro/(.*) », « /(<expression>) », chemin exact) → expression
+ * de routes Vercel. « /(<expression>) » : expression régulière libre (ex. lookahead d'exclusion),
+ * convertie comme @vercel/routing-utils ; y écrire « [.] » plutôt que « \. », que Vercel désescape.
+ */
 function versRegex(source) {
   if (source === '/(.*)') return '^(?:/(.*))$';
+  if (/^\/\(.*\)$/.test(source) && !source.includes('\\')) return `^(?:${source})$`;
   const m = /^(\/[\w\-./]*?)\/\(\.\*\)$/.exec(source);
   if (m) return `^${escape(m[1])}(?:/(.*))$`;
   if (/^\/[\w\-./]*$/.test(source)) return `^${escape(source)}$`;
@@ -43,6 +49,9 @@ export default function vercelConfig() {
           src: versRegex(rule.source),
           headers: Object.fromEntries(rule.headers.map((h) => [h.key, h.value])),
           continue: true,
+          // Conditions éventuelles (ex. hôte) : reprises telles quelles, comme le fait Vercel.
+          ...(rule.has && { has: rule.has }),
+          ...(rule.missing && { missing: rule.missing }),
         }));
         const cleanUrlRoutes = vercelJson.cleanUrls
           ? [

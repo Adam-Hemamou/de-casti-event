@@ -16,7 +16,7 @@ const { items, layout = 'grille', class: extra } = Astro.props;
 <div class:list={['values', `values--${layout}`, extra]}>
   {
     items.map((item) => (
-      <div class="value" data-reveal>
+      <div class="value" data-reveal={layout === 'icones' ? '' : undefined} data-row={layout === 'icones' ? undefined : ''}>
         {layout === 'icones' && item.icon && <Icon name={item.icon} size={42} class="value-icon" />}
         <h3 class:list={layout === 'icones' ? 'caps' : 'bd it'}>{item.title}</h3>
         <p class="p">{item.text}</p>

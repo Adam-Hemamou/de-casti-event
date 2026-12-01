@@ -14,16 +14,18 @@ interface Props {
   listColumns: 1 | 2;
   cta: LinkT;
   photo: PhotoT;
+  /** Place de la carte : elle s'ouvre depuis le médaillon central (scripts/animations.ts). */
+  side: 'left' | 'right';
 }
 
-const { icon, title, text, items, listColumns, cta, photo } = Astro.props;
+const { icon, title, text, items, listColumns, cta, photo, side } = Astro.props;
 ---
 
-<article class="card" data-reveal>
-  <Photo photo={photo} fill parallax sizes="(max-width: 860px) 100vw, 600px" />
+<article class="card" data-curtain={side}>
+  <Photo photo={photo} fill parallax frames={[{ media: '(max-width: 860px)', w: '100vw', h: '615px' }, { w: '590px', h: '600px' }]} />
   <div class="veil" aria-hidden="true"></div>
   <div class="body">
-    <span class="icon" aria-hidden="true">
+    <span class="icon" aria-hidden="true" data-curtain-item>
       <svg width="28" height="28" viewBox="0 0 24 24">
         {
           icon === 'sparkle' ? (
@@ -41,12 +43,12 @@ const { icon, title, text, items, listColumns, cta, photo } = Astro.props;
       </svg>
     </span>
     <div class="content">
-      <h2 class="bd title" set:html={rich(title)} />
-      <p class="p on text">{text}</p>
-      <ul class:list={['dots', { 'dots--2': listColumns === 2 }]}>
+      <h2 class="bd title" data-curtain-item set:html={rich(title)} />
+      <p class="p on text" data-curtain-item>{text}</p>
+      <ul class:list={['dots', { 'dots--2': listColumns === 2 }]} data-curtain-item>
         {items.map((item) => <li>{item}</li>)}
       </ul>
-      <div class="cta">
+      <div class="cta" data-curtain-item>
         <Button href={cta.href}>{cta.label}</Button>
       </div>
     </div>
@@ -128,6 +130,30 @@ const { icon, title, text, items, listColumns, cta, photo } = Astro.props;
   }
   .cta {
     padding-top: 6px;
+  }
+  /* Survol : la photo s'approche, le cadre doré s'allume, le pictogramme s'incline.
+     Le zoom porte sur le cadre de la photo (l'image elle-même suit la parallaxe). */
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .card {
+      transition: box-shadow 0.6s ease;
+    }
+    .card > :global(.media) {
+      transition: transform 1.2s var(--ease-out);
+    }
+    .icon svg {
+      transition: transform 0.7s var(--ease-out);
+    }
+    .card:hover {
+      box-shadow:
+        0 0 0 1px rgba(var(--highlight-rgb), 0.75),
+        0 30px 60px rgba(var(--shadow-rgb), 0.45);
+    }
+    .card:hover > :global(.media) {
+      transform: scale(1.045);
+    }
+    .card:hover .icon svg {
+      transform: rotate(-10deg) scale(1.08);
+    }
   }
   @media (max-width: 520px) {
     .card {

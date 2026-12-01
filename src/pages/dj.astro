@@ -10,6 +10,8 @@ import Reviews from '../components/Reviews.astro';
 import Popup from '../components/Popup.astro';
 import Faq from '../components/Faq.astro';
 import { dj as d, avis, popups, site } from '../data';
+import { getImage } from 'astro:assets';
+import { photo } from '../lib/photos';
 import { faqNode, fillTarifs, minPriceLabel, priceRangeLabel, serviceNodes } from '../lib/structured-data';
 
 const pageUrl = new URL('/dj', site.url).href;
@@ -29,6 +31,11 @@ const cards = d.expertises.cards.map((card) => {
   }
   return { ...card, text: card.text.replace('{tarifs}', tarifs).trim() };
 });
+
+// « Son et lumière » : halo d'ambiance, tiré de la photo. Réduite à 12 px (environ 200 octets) puis
+// agrandie, elle est naturellement floue. Pas de filter: blur() : recalculé à chaque image
+// pendant la montée de la lumière, il faisait saccader le défilement sur les grands écrans.
+const halo = await getImage({ src: photo(d.sono.photo.src), width: 12, format: 'webp', quality: 90 });
 
 // {prixMin} : plus petit tarif chiffré des formules DJ, pour que la description suive les tarifs.
 const prixMin = minPriceLabel('dj');
@@ -50,18 +57,18 @@ const description = d.seo.description.replace('{prixMin}', prixMin ?? '');
   mobileCta="/contact?prestation=dj#formulaire"
 >
   <Fragment slot="hero">
-    <Photo photo={d.hero.photo} fill parallax priority sizes="100vw" class="hero-bg" />
+    <Photo photo={d.hero.photo} fill parallax="hero" priority frames={[{ media: '(max-width: 768px)', w: '100vw', h: '725px' }, { w: '100vw', h: '780px' }]} class="hero-bg" />
     <div class="hero-veil" aria-hidden="true"></div>
-    <div class="w hero">
+    <div class="w hero" data-hero-exit>
       <div class="hero-title-wrap">
         <h1 class="h1-group" style="--kick-gap: 24px">
-          <span class="kick on" data-reveal>{d.hero.kicker}</span>
-          <span class="bd it hero-title" data-reveal-title>{d.hero.title}</span>
+          <span class="kick on" data-enter>{d.hero.kicker}</span>
+          <span class="bd it hero-title" data-enter-title>{d.hero.title}</span>
         </h1>
       </div>
       <div class="hero-side">
-        <p class="p on" data-reveal>{d.hero.text}</p>
-        <div data-reveal><Button href={d.hero.cta.href}>{d.hero.cta.label}</Button></div>
+        <p class="p on" data-enter style="--d: 0.5s">{d.hero.text}</p>
+        <div data-enter style="--d: 0.65s"><Button href={d.hero.cta.href}>{d.hero.cta.label}</Button></div>
       </div>
     </div>
   </Fragment>
@@ -71,7 +78,7 @@ const description = d.seo.description.replace('{prixMin}', prixMin ?? '');
     <div class="w approche-inner">
       <SectionHeading kicker={d.approche.kicker} title={d.approche.title} gap={20} class="approche-intro">
         <p class="p" data-reveal>{d.approche.text}</p>
-        <Photo photo={d.approche.photo} parallax class="approche-photo" sizes="(max-width: 520px) 100vw, 420px" widths={[420, 840]} />
+        <Photo photo={d.approche.photo} parallax unveil="left" class="approche-photo" frames={[{ media: '(max-width: 468px)', w: '100vw' }, { w: '420px' }]} />
       </SectionHeading>
       <ValueList items={d.approche.items} layout="liste" class="approche-list" />
     </div>
@@ -98,7 +105,7 @@ const description = d.seo.description.replace('{prixMin}', prixMin ?? '');
       </SectionHeading>
       <div class="univers-list">
         <ul class="genres">
-          {d.univers.genres.map((g, i) => <li class:list={['genre', { i: i % 2 === 1 }]} data-reveal>{g}</li>)}
+          {d.univers.genres.map((g, i) => <li class:list={['genre', { i: i % 2 === 1 }]} data-reveal="left">{g}</li>)}
         </ul>
         <p class="p univers-closing" data-reveal>{d.univers.closing}</p>
       </div>
@@ -108,13 +115,23 @@ const description = d.seo.description.replace('{prixMin}', prixMin ?? '');
   <!-- Sonorisation & mise en lumière -->
   <section class="sono">
     <div class="sono-inner">
-      <div class="sono-photo">
-        <Photo photo={d.sono.photo} fill parallax sizes="(max-width: 1000px) 100vw, 50vw" />
+      <div class="sono-photo" data-light>
+        <img class="sono-halo" src={halo.src} alt="" width="12" height="16" loading="lazy" decoding="async" />
+        <Photo
+          photo={d.sono.photo}
+          fill
+          parallax
+          frames={[
+            { media: '(max-width: 527px)', w: '(100vw - 48px)' },
+            { media: '(max-width: 1023px)', w: '480px' },
+            { w: '525px' },
+          ]}
+        />
       </div>
       <SectionHeading kicker={d.sono.kicker} title={d.sono.title} on gap={20} class="sono-text" titleClass="h2-44">
         <p class="p on" data-reveal>{d.sono.text}</p>
         <div class="sono-items">
-          {d.sono.items.map((item) => <p class="sono-item">{item}</p>)}
+          {d.sono.items.map((item) => <p class="sono-item" data-row><span>{item}</span></p>)}
         </div>
         <p class="p on" data-reveal>{d.sono.closing}</p>
         <p class="bd it sono-note" data-reveal>{d.sono.note}</p>
@@ -194,6 +211,27 @@ const description = d.seo.description.replace('{prixMin}', prixMin ?? '');
       rgba(var(--wine-deep-rgb), 0.35) 55%,
       rgba(var(--wine-deep-rgb), 0.96) 100%
     );
+  }
+  /* Entrée : les lumières montent sur la salle pendant que la photo recule. */
+  .hero-veil::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: var(--wine-deep);
+    opacity: 0;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .hero-veil::after {
+      animation: lumieres 2s 0.1s var(--ease-in-out) backwards;
+    }
+    :global(.hero-bg img) {
+      animation: fx-zoom 2.8s 0.1s var(--ease-out) backwards;
+    }
+  }
+  @keyframes lumieres {
+    from {
+      opacity: 0.92;
+    }
   }
   .hero {
     position: relative;
@@ -332,13 +370,65 @@ const description = d.seo.description.replace('{prixMin}', prixMin ?? '');
     color: var(--bg-light);
   }
   .sono-inner {
+    position: relative;
     display: flex;
     flex-wrap: wrap;
+    overflow: hidden; /* navigateurs sans « clip » */
+    overflow: clip; /* « hidden » empêcherait la photo de rester fixe */
   }
-  .sono-photo {
-    flex: 1 1 440px;
-    min-height: 600px;
+  .sono-inner :global(.sono-text) {
     position: relative;
+    z-index: 1;
+  }
+  /* Tirage net dans un cadre fin, au format de la photo : elle n'est presque pas agrandie.
+     Derrière, un halo flou aux couleurs de la photo éclaire la section. */
+  .sono-photo {
+    position: relative;
+    flex: 1 1 100%;
+    padding: 48px 24px 0;
+  }
+  .sono-photo :global(.media--fill) {
+    position: relative;
+    inset: auto;
+    width: min(100%, 480px);
+    aspect-ratio: 3 / 4;
+    margin: 0 auto;
+    isolation: isolate;
+    box-shadow:
+      0 0 0 1px rgba(var(--highlight-rgb), 0.4),
+      0 40px 90px rgba(var(--shadow-rgb), 0.6);
+  }
+  .sono-halo {
+    position: absolute;
+    top: -60px;
+    left: -60px;
+    width: calc(100% + 120px);
+    max-width: none;
+    height: calc(100% + 120px);
+    object-fit: cover;
+    object-position: center 65%;
+    opacity: calc(0.68 * (1 - var(--nuit, 0)));
+    -webkit-mask-image: linear-gradient(#000 50%, transparent 88%);
+    mask-image: linear-gradient(#000 50%, transparent 88%);
+    pointer-events: none;
+  }
+  /* « Mise en lumière » : la photo arrive monochrome et sombre (--nuit: 1), sur fond noir ; puis la
+     couleur, la lumière et le halo montent au défilement. Sans animation, --nuit vaut 0. */
+  .sono-photo :global(.media--fill)::before,
+  .sono-photo :global(.media--fill)::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    opacity: var(--nuit, 0);
+  }
+  .sono-photo :global(.media--fill)::before {
+    background: #808080;
+    mix-blend-mode: color;
+  }
+  .sono-photo :global(.media--fill)::after {
+    background: rgba(var(--wine-deep-rgb), 0.62);
   }
   .sono-inner :global(.sono-text) {
     flex: 1 1 540px;
@@ -371,6 +461,57 @@ const description = d.seo.description.replace('{prixMin}', prixMin ?? '');
     padding-top: 6px;
   }
 
+  /* Ordinateur : photo et texte côte à côte, le halo s'étend derrière les deux. */
+  @media (min-width: 1024px) {
+    .sono-inner {
+      --marge: max(0px, (100vw - 1440px) / 2);
+      flex-wrap: nowrap;
+    }
+    .sono-photo {
+      flex: 0 0 min(50vw, 720px);
+      min-height: 760px;
+      margin-left: var(--marge);
+      padding: 0;
+    }
+    .sono-photo :global(.media--fill) {
+      position: absolute;
+      top: 50%;
+      left: 54%;
+      width: auto;
+      height: min(78vh, 700px);
+      height: min(78svh, 700px);
+      margin: 0;
+      translate: -50% -50%;
+    }
+    .sono-halo {
+      left: calc(-60px - var(--marge));
+      width: calc(100vw + 60px);
+      -webkit-mask-image: linear-gradient(90deg, #000 30%, transparent 64%);
+      mask-image: linear-gradient(90deg, #000 30%, transparent 64%);
+    }
+    .sono-inner :global(.sono-text) {
+      flex: 1 1 0;
+    }
+  }
+  /* La scène : la photo reste fixe, sur toute la hauteur, pendant que le texte défile. */
+  @media (min-width: 1024px) and (prefers-reduced-motion: no-preference) {
+    .sono-inner {
+      align-items: flex-start;
+    }
+    .sono-photo {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      height: 100svh;
+      min-height: 0;
+    }
+    .sono-inner :global(.sono-text) {
+      min-height: 145vh;
+      min-height: 145svh;
+      justify-content: center;
+    }
+  }
+
   @media (max-width: 768px) {
     :global(.site-header.hero-dj) {
       min-height: 680px;
@@ -397,9 +538,6 @@ const description = d.seo.description.replace('{prixMin}', prixMin ?? '');
     }
     :global(.gallery.galerie) {
       padding: 80px 0;
-    }
-    .sono-photo {
-      min-height: 360px;
     }
     .sono-inner :global(.sono-text) {
       padding: 64px 24px 72px;

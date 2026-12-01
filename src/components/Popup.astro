@@ -8,6 +8,7 @@ import Photo from './Photo.astro';
 import Steps from './Steps.astro';
 import PricingCard from './PricingCard.astro';
 import { popups, type PopupT } from '../data';
+import { photo } from '../lib/photos';
 import { rich } from '../lib/rich';
 
 interface Props {
@@ -32,9 +33,20 @@ const plans = p.variant === 'formules' ? p.plans.filter((plan) => !isDraft(plan.
 const optionText = p.variant === 'formules' && !isDraft(p.optionText) ? p.optionText : undefined;
 const hasOptions = p.variant === 'formules' && !!(p.optionGroups?.length || p.optionList?.length || optionText);
 const compact = plans.length > 3;
+// Pop-up court (aucune formule ni option rédigée) : sur ordinateur, la citation reste sur la photo.
+const short = p.variant === 'formules' && plans.length === 0 && !hasOptions;
+// Cadre de la photo : son format d'origine, pour ne pas l'agrandir. Une photo en largeur assez
+// grande (1000 px et plus) peut être recadrée plus en hauteur sans perdre en netteté.
+const { width, height } = photo(p.photo.src);
+const natural = width / height;
+const wideEnough = natural > 1 && width >= 1000;
+const ratio = wideEnough ? 0.8 : natural;
+const ratioMobile = wideEnough ? 1.2 : natural;
 const titleSize = p.layout?.titleSize ?? (p.title.includes('*') ? 52 : 56);
 const vars = [
   `--title-size: ${titleSize}px`,
+  `--ratio: ${ratio.toFixed(4)}`,
+  `--ratio-mobile: ${ratioMobile.toFixed(4)}`,
   p.layout?.quoteSize && `--quote-size: ${p.layout.quoteSize}px`,
   p.layout?.veilStart && `--veil-start: ${p.layout.veilStart}%`,
   p.layout?.textWidth && `--text-width: ${p.layout.textWidth}ch`,
@@ -43,14 +55,24 @@ const vars = [
   .join('; ');
 ---
 
-<dialog id={p.id} class:list={['popup', `popup--${p.variant}`, { 'popup--compact': compact }]} aria-labelledby={titleId} data-popup data-lenis-prevent style={vars}>
+<dialog id={p.id} class:list={['popup', `popup--${p.variant}`, { 'popup--compact': compact, 'popup--court': short }]} aria-labelledby={titleId} data-popup data-lenis-prevent style={vars}>
   <div class="frame">
     <div class="aside">
-      <Photo photo={p.photo} fill sizes="(max-width: 900px) 100vw, 400px" widths={[400, 800]} />
-      <div class="veil" aria-hidden="true"></div>
-      <div class="aside-text">
-        <p class="bd it quote">{p.quote}</p>
-        <span class="rule" aria-hidden="true"></span>
+      <div class="aside-inner">
+        <Photo
+          photo={p.photo}
+          fill
+          frames={[
+            { media: '(max-width: 599px)', w: '100vw', h: `${(100 / ratioMobile).toFixed(1)}vw` },
+            { media: '(max-width: 860px)', w: '50vw', h: `${(50 / ratioMobile).toFixed(1)}vw` },
+            { w: '400px', h: `${Math.round(400 / ratio)}px` },
+          ]}
+        />
+        <div class="veil" aria-hidden="true"></div>
+        <div class="aside-text">
+          <p class="bd it quote">{p.quote}</p>
+          <span class="rule" aria-hidden="true"></span>
+        </div>
       </div>
     </div>
 
@@ -179,7 +201,9 @@ const vars = [
     opacity: 0.94;
   }
   .popup[open] {
-    animation: popup-in 0.4s ease both;
+    /* « backwards » et non « both » : un transform conservé après l'animation empêcherait la
+       croix (position: fixed sur mobile) de rester à l'écran pendant le défilement. */
+    animation: popup-in 0.4s ease backwards;
   }
   .popup[open]::backdrop {
     animation: backdrop-in 0.4s ease both;
@@ -212,6 +236,7 @@ const vars = [
   .aside {
     position: relative;
     min-height: 100%;
+    background: var(--wine-deep);
   }
   .veil {
     position: absolute;
@@ -361,7 +386,7 @@ const vars = [
   .popup--formules .frame {
     grid-template-columns: 360px minmax(0, 1fr);
   }
-  .popup--formules .aside-text {
+  .popup--formules.popup--court .aside-text {
     left: 32px;
     right: 32px;
   }
@@ -510,6 +535,42 @@ const vars = [
     text-align: center;
   }
 
+  /* Ordinateur : la photo dans son format, fondue dans le noir, puis la citation. L'ensemble
+     reste en place pendant que les formules défilent. La photo laisse toujours 270 px environ à
+     la citation, même sur un écran peu haut. */
+  @media (min-width: 861px) {
+    .popup:not(.popup--court) .aside-inner {
+      position: sticky;
+      top: 0;
+      display: flex;
+      flex-direction: column;
+      height: calc(100dvh - 48px);
+      max-height: 100%;
+    }
+    .popup:not(.popup--court) :global(.media--fill) {
+      position: relative;
+      inset: auto;
+      flex: none;
+      width: 100%;
+      aspect-ratio: var(--ratio);
+      max-height: calc(100dvh - 320px);
+    }
+    .popup:not(.popup--court) .veil {
+      position: relative;
+      inset: auto;
+      flex: none;
+      height: 160px;
+      margin-top: -159px;
+      background: linear-gradient(180deg, transparent, var(--wine-deep));
+    }
+    .popup:not(.popup--court) .aside-text {
+      position: relative;
+      inset: auto;
+      margin: auto 0;
+      padding: 8px 32px 28px;
+    }
+  }
+
   /* Sans JavaScript : le pop-up ciblé par l'ancre s'affiche en plein écran. */
   :global(html:not(.js)) .popup:target {
     display: block;
@@ -575,13 +636,32 @@ const vars = [
     .frame {
       grid-template-columns: 1fr;
     }
+    /* Photo sur toute la largeur, fondue dans le noir ; la citation chevauche le fondu.
+       Hauteur limitée pour que le titre reste visible à l'ouverture. */
     .aside {
-      min-height: 280px;
+      min-height: 0;
     }
-    .aside-text {
-      left: 24px;
-      right: 24px;
-      bottom: 28px;
+    .aside :global(.media--fill) {
+      position: relative;
+      inset: auto;
+      width: 100%;
+      aspect-ratio: var(--ratio-mobile);
+      max-height: 58vh;
+      max-height: 58svh;
+    }
+    .veil {
+      position: relative;
+      inset: auto;
+      height: 190px;
+      margin-top: -189px;
+      background: linear-gradient(180deg, transparent, var(--wine-deep) 92%);
+    }
+    .aside-text,
+    .popup--formules.popup--court .aside-text {
+      position: relative;
+      inset: auto;
+      margin-top: -72px;
+      padding: 0 24px 36px;
     }
     .main {
       padding: 36px 24px 40px;
@@ -648,6 +728,35 @@ const vars = [
     .notes > div:first-child {
       border-left: 0;
       padding: 0;
+    }
+  }
+
+  /* Tablette : photo et citation côte à côte (sur toute la largeur, la photo serait floue). */
+  @media (min-width: 600px) and (max-width: 860px) {
+    .aside-inner {
+      position: relative;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      align-items: center;
+    }
+    .aside :global(.media--fill) {
+      grid-area: 1 / 1;
+      max-height: 440px;
+    }
+    .veil {
+      grid-area: 1 / 1;
+      align-self: stretch;
+      justify-self: end;
+      width: 45%;
+      height: auto;
+      margin: 0;
+      background: linear-gradient(90deg, transparent, var(--wine-deep));
+    }
+    .aside-text,
+    .popup--formules.popup--court .aside-text {
+      grid-area: 1 / 2;
+      margin: 0;
+      padding: 24px 72px 24px 16px;
     }
   }
 </style>

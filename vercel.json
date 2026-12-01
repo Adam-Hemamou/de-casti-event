@@ -21,6 +21,11 @@
       ]
     },
     {
+      "source": "/((?!_astro/)(?!.*[.][a-zA-Z0-9]+$).*)",
+      "has": [{ "type": "host", "value": "de-casti-event.vercel.app" }],
+      "headers": [{ "key": "X-Robots-Tag", "value": "noindex, follow" }]
+    },
+    {
       "source": "/_astro/(.*)",
       "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }]
     }

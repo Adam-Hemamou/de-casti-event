@@ -5,7 +5,10 @@
 // - pas de boucle ni de lecture automatique ; flèches estompées au début et à la fin ;
 // - flèches gauche / droite du clavier quand le focus est dans le carrousel ; Tab vers une carte
 //   hors champ : Embla l'amène dans la vue (option watchFocus, active par défaut) ;
-// - la ligne de progression suit la bande en continu ; la position est annoncée aux lecteurs d'écran ;
+// - compteur « 03 / 05 » : numéro de la dernière carte visible, mesuré sur la position réelle des
+//   cartes (flèches, glissement, clavier, changement de taille d'écran) et non compté au clic ;
+// - la ligne de progression suit la bande en continu (part des cartes déjà vues, comme le
+//   compteur) ; la position est annoncée aux lecteurs d'écran ;
 // - animations réduites : les flèches changent de position instantanément.
 // Créé à chaque page (astro:page-load), détruit avant de la quitter (astro:before-swap).
 import EmblaCarousel, { type EmblaCarouselType } from 'embla-carousel';
@@ -23,7 +26,7 @@ function setupCarousel(root: HTMLElement, signal: AbortSignal) {
   const prev = $<HTMLButtonElement>('[data-carousel-prev]');
   const next = $<HTMLButtonElement>('[data-carousel-next]');
   const now = $<HTMLElement>('[data-carousel-now]');
-  const total = $<HTMLElement>('[data-carousel-total]');
+  const digits = Array.from(now.children) as HTMLElement[];
   const bar = $<HTMLElement>('[data-carousel-bar]');
   const status = $<HTMLElement>('[data-carousel-status]');
 
@@ -43,27 +46,81 @@ function setupCarousel(root: HTMLElement, signal: AbortSignal) {
   function render() {
     const count = snapCount();
     controls.hidden = count < 2;
-    now.textContent = pad(embla.selectedScrollSnap() + 1);
-    total.textContent = pad(count);
     prev.disabled = !embla.canScrollPrev();
     next.disabled = !embla.canScrollNext();
     progress();
+    scheduleCounter();
   }
 
-  // Ligne de progression : 1/n au départ, pleine à la fin, en continu pendant le mouvement.
-  function progress() {
-    const count = Math.max(snapCount(), 1);
-    const p = Math.min(1, Math.max(0, embla.scrollProgress()));
-    const start = 1 / count;
-    bar.style.transform = `scaleX(${count < 2 ? 1 : start + p * (1 - start)})`;
+  /** Nombre de cartes affichées ensemble (3, 2 ou 1 selon la largeur de l'écran). */
+  function perView() {
+    const width = embla.slideNodes()[0]?.getBoundingClientRect().width || 1;
+    return Math.max(1, Math.round(viewport.clientWidth / width));
   }
+
+  // Ligne de progression : cartes visibles / total au départ, pleine à la fin, en continu.
+  function progress() {
+    const p = Math.min(1, Math.max(0, embla.scrollProgress()));
+    const start = Math.min(1, perView() / Math.max(embla.slideNodes().length, 1));
+    bar.style.transform = `scaleX(${snapCount() < 2 ? 1 : start + p * (1 - start)})`;
+  }
+
+  // --- Compteur ---
+  let shown = 0;
+  let frame = 0;
+
+  /** Dernière carte visible : celle dont au moins la moitié est dans la fenêtre du carrousel. */
+  function lastVisible() {
+    const edge = viewport.getBoundingClientRect().right;
+    let last = 1;
+    embla.slideNodes().forEach((slide, i) => {
+      const { left, width } = slide.getBoundingClientRect();
+      if (left + width / 2 < edge) last = i + 1;
+    });
+    return last;
+  }
+
+  function updateCounter() {
+    frame = 0;
+    const value = lastVisible();
+    if (value === shown) return;
+    const forward = value > shown;
+    // Pas d'effet au premier affichage, ni si les animations sont réduites.
+    const animated = shown > 0 && !reduced();
+    shown = value;
+    [...pad(value)].forEach((digit, i) => roll(digits[i], digit, forward, animated));
+  }
+
+  /** Le nouveau chiffre pousse l'ancien, vers le haut en avançant, vers le bas en reculant. */
+  function roll(cell: HTMLElement, digit: string, forward: boolean, animated: boolean) {
+    const current = cell.lastElementChild as HTMLElement;
+    if (current.textContent === digit) return;
+    const incoming = document.createElement('span');
+    incoming.textContent = digit;
+    if (!animated) {
+      cell.replaceChildren(incoming);
+      return;
+    }
+    const from = forward ? '115%' : '-115%';
+    const to = forward ? '-115%' : '115%';
+    const timing = { duration: 620, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' };
+    current.classList.add('is-out');
+    cell.replaceChildren(current, incoming);
+    incoming.animate([{ translate: `0 ${from}` }, { translate: '0 0' }], timing);
+    current.animate([{ translate: '0 0' }, { translate: `0 ${to}` }], { ...timing, fill: 'forwards' }).onfinish = () =>
+      current.remove();
+  }
+
+  // Embla signale le mouvement juste avant de déplacer les cartes : on mesure à l'image suivante.
+  function scheduleCounter() {
+    if (!frame) frame = requestAnimationFrame(updateCounter);
+  }
+  signal.addEventListener('abort', () => cancelAnimationFrame(frame));
 
   function announce() {
     const slides = embla.slideNodes();
-    const width = slides[0]?.getBoundingClientRect().width || 1;
-    const perView = Math.max(1, Math.round(viewport.clientWidth / width));
     const first = embla.selectedScrollSnap() + 1;
-    const last = Math.min(slides.length, first + perView - 1);
+    const last = Math.min(slides.length, first + perView() - 1);
     const range = first === last ? `Carte ${first}` : `Cartes ${first} ${last === first + 1 ? 'et' : 'à'} ${last}`;
     status.textContent = `${range} sur ${slides.length}`;
   }
@@ -87,7 +144,12 @@ function setupCarousel(root: HTMLElement, signal: AbortSignal) {
       render();
       announce();
     })
-    .on('scroll', progress)
+    .on('scroll', () => {
+      progress();
+      scheduleCounter();
+    })
+    .on('settle', scheduleCounter)
+    .on('resize', scheduleCounter)
     .on('reInit', render)
     .on('pointerDown', () => viewport.classList.add('is-dragging'))
     .on('pointerUp', () => viewport.classList.remove('is-dragging'));

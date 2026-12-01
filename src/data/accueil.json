@@ -120,9 +120,9 @@
     "rowHeight": 220,
     "photos": [
       { "src": "hero-accueil.jpg", "alt": "Eva bras levé face à la foule en club", "cols": 2, "rows": 2 },
+      { "src": "rooftop-terrasse.jpg", "alt": "DJ set en terrasse", "rows": 2, "position": "center 30%" },
       { "src": "stade-societe-generale.jpg", "alt": "DJ set au stade" },
-      { "src": "evenement-marque.jpg", "alt": "Événement de marque automobile" },
-      { "src": "rooftop-terrasse.jpg", "alt": "DJ set en terrasse", "cols": 2, "position": "center 30%" }
+      { "src": "evenement-marque.jpg", "alt": "Événement de marque automobile" }
     ]
   },
   "avis": {
