@@ -4,7 +4,8 @@
 // - apparaît après un début de défilement (seuil réduit sur les pages courtes) ;
 // - en bas à droite sur ordinateur ; en bas à gauche jusqu'à 960 px, où la droite est occupée
 //   par le bouton flottant « Demander un devis » ;
-// - s'efface quand un lien, un bouton ou un champ passe dessous, et quand le menu mobile ou un
+// - sur ordinateur, s'efface quand un lien, un bouton ou un champ passe dessous (sur mobile il
+//   reste affiché : les liens y passent sans cesse) ; partout, s'efface quand le menu mobile ou un
 //   pop-up est ouvert ; en bas de page, il se pose au-dessus de la ligne des mentions ;
 // - caché, il n'est pas atteignable au clavier (visibility: hidden) ; sans JavaScript, il n'est
 //   pas affiché ;
@@ -34,6 +35,8 @@ const arrow = 'M5 17V1.5M1 5.5l4-4 4 4';
     ':is(main, .site-header) :is(a, button, input:not([type="hidden"]), select, textarea), .footer a';
   /** Marge gardée autour du bouton, en px. */
   const GAP = 8;
+  /** Mobile et tablette (même seuil que le CSS) : le bouton ne s'efface pas au-dessus des liens. */
+  const narrow = matchMedia('(max-width: 960px)');
 
   let controller: AbortController | null = null;
 
@@ -64,7 +67,9 @@ const arrow = 'M5 17V1.5M1 5.5l4-4 4 4';
 
       const scrolled = max > 60 && y > Math.min(320, max * 0.5);
       // Une fois remonté, il est dans un espace sans lien (autour du grand nom).
-      const hidden = locked || (covered.size > 0 && lift === 0 && !button.matches(':focus-visible'));
+      // Sur mobile, les liens passent sans cesse sous le bouton : il reste affiché.
+      const avoid = !narrow.matches && covered.size > 0 && lift === 0 && !button.matches(':focus-visible');
+      const hidden = locked || avoid;
       root.classList.toggle('is-visible', scrolled && !hidden);
     };
     const schedule = () => {
